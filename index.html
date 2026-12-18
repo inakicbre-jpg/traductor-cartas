@@ -32,6 +32,14 @@
   <button class="ejemplo" onclick="cargarEjemplo(1)">Factura de luz</button>
   <button class="ejemplo" onclick="cargarEjemplo(2)">Carta del ayuntamiento</button>
 
+  <p><strong>Opción 1: haz una foto de la carta</strong></p>
+  <label class="ejemplo" style="display:inline-block;padding:14px 20px;border-radius:12px;cursor:pointer;font-size:1.1rem">
+    📷 Hacer foto o elegir imagen
+    <input type="file" id="foto" accept="image/*" capture="environment" hidden>
+  </label>
+  <p id="fotoInfo"></p>
+  <img id="vistaPrevia" alt="Foto de tu carta" style="display:none;max-width:100%;border-radius:12px;margin:10px 0">
+  <p><strong>Opción 2: o pega el texto</strong></p>
   <label for="carta"><strong>Texto de la carta</strong></label>
   <textarea id="carta" placeholder="Pega aquí el texto de la carta..."></textarea>
   <button class="principal" id="boton" onclick="explicar()">Explicármelo simple</button>
@@ -40,6 +48,28 @@
   <p><small>Esto es una ayuda para entender la carta, no asesoramiento oficial. Confirma siempre los plazos con el organismo que te la envió.</small></p>
 </main>
 <script>
+let imagenBase64 = null;
+let imagenTipo = null;
+document.getElementById('foto').addEventListener('change', async (e) => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  document.getElementById('fotoInfo').textContent = 'Preparando la foto...';
+  // Reducimos la foto para que pese poco y se lea bien
+  const bitmap = await createImageBitmap(archivo);
+  const max = 1600;
+  const escala = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+  imagenBase64 = dataUrl.split(',')[1];
+  imagenTipo = 'image/jpeg';
+  const img = document.getElementById('vistaPrevia');
+  img.src = dataUrl;
+  img.style.display = 'block';
+  document.getElementById('fotoInfo').textContent = 'Foto lista. Tapa con el dedo tu nombre y DNI si salen, y pulsa Explicármelo simple.';
+});
 const ejemplos = [
 `MINISTERIO DE INCLUSIÓN, SEGURIDAD SOCIAL Y MIGRACIONES. En relación con su solicitud de prestación, se le requiere para que en el plazo de diez días hábiles contados desde el día siguiente a la notificación aporte certificado de empadronamiento colectivo y justificantes de ingresos de la unidad de convivencia. Transcurrido dicho plazo sin atender el requerimiento se le tendrá por desistido de su petición.`,
 `Estimado cliente: le informamos de que consta un importe pendiente de 86,42 euros correspondiente a la factura de suministro eléctrico. Si no se regulariza la deuda en el plazo de 15 días naturales desde la presente comunicación, podrá procederse a la suspensión del suministro. Para regularizarla puede abonar el importe o contactar para solicitar un plan de pagos.`,
@@ -54,7 +84,7 @@ async function explicar(){
   const carta = document.getElementById('carta').value.trim();
   const estado = document.getElementById('estado');
   const resultado = document.getElementById('resultado');
-  if(carta.length < 30){ estado.textContent = 'Pega primero el texto completo de la carta o pulsa un ejemplo.'; return; }
+  if(!imagenBase64 && carta.length < 30){ estado.textContent = 'Haz una foto, pega el texto de la carta o pulsa un ejemplo.'; return; }
   estado.textContent = 'Leyendo tu carta...';
   resultado.innerHTML = '';
   document.getElementById('boton').disabled = true;
@@ -62,7 +92,7 @@ async function explicar(){
     const r = await fetch('/api/explicar', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ carta })
+      body: JSON.stringify({ carta, imagen: imagenBase64, imagenTipo })
     });
     const d = await r.json();
     if(!r.ok) throw new Error(d.error || 'Algo falló');
