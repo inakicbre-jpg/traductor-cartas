@@ -1,0 +1,60 @@
+RUTA PASO A PASO - Traductor de cartas oficiales
+==================================================
+
+QUÉ HACE CADA ARCHIVO
+- index.html        -> lo que ve el usuario (la web)
+- api/explicar.js   -> el intermediario secreto que habla con la IA
+- package.json      -> le dice a Vercel qué paquete instalar
+
+PASO 1. Consigue tu clave de IA (5 minutos)
+1. Entra en Google AI Studio con tu cuenta de Google.
+2. Busca "Get API key" / "Crear clave de API".
+3. Copia la clave y guárdala en un sitio privado.
+4. No la pegues en index.html, ni en GitHub, ni se la pases a nadie.
+
+PASO 2. Sube el proyecto a GitHub (10 minutos)
+1. Crea una cuenta en github.com si no tienes.
+2. Crea un repositorio nuevo llamado traductor-cartas.
+3. Sube estos 3 archivos manteniendo la carpeta api:
+   index.html
+   package.json
+   api/explicar.js
+
+PASO 3. Publícalo en Vercel (5 minutos)
+1. Entra en vercel.com y regístrate con tu cuenta de GitHub.
+2. Pulsa "Add New" -> "Project".
+3. Elige tu repositorio traductor-cartas y pulsa "Deploy".
+4. Espera a que termine. Te dará una dirección tipo
+   traductor-cartas.vercel.app
+
+PASO 4. Pon tu clave secreta en Vercel (2 minutos)  <-- EL PASO QUE TODOS OLVIDAN
+1. En tu proyecto de Vercel entra en Settings.
+2. Entra en Environment Variables.
+3. Crea una variable:
+   Name:  GEMINI_API_KEY
+   Value: pega aquí tu clave del Paso 1
+4. Guarda.
+
+PASO 5. Vuelve a desplegar (1 minuto)
+1. En Vercel entra en Deployments.
+2. En el último despliegue pulsa los tres puntos -> Redeploy.
+   Esto es necesario para que lea la clave que acabas de poner.
+
+PASO 6. Prueba tu app
+1. Abre tu dirección de Vercel.
+2. Pulsa un ejemplo, por ejemplo "Ayuda denegada / papeles".
+3. Pulsa "Explicármelo simple".
+4. Si sale la explicación estructurada, ya tienes IA real funcionando.
+
+SI FALLA, REVISA EN ESTE ORDEN
+- ¿La carpeta se llama api en minúsculas y el archivo explicar.js?
+- ¿La variable se llama exactamente GEMINI_API_KEY, sin espacios?
+- ¿Hiciste Redeploy después de poner la clave?
+- ¿Abriste la dirección de Vercel y no el archivo index.html en tu ordenador?
+  En tu ordenador no funciona, porque /api/explicar solo existe en Vercel.
+
+SIGUIENTE NIVEL, CUANDO ESTO FUNCIONE
+1. Añadir foto de la carta en vez de pegar texto.
+2. Botón de "escuchar la explicación" para personas mayores.
+3. Traducción de la explicación a árabe, ucraniano o inglés.
+4. Recordatorio antes de que venza el plazo.
