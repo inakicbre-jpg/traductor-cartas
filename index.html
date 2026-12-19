@@ -34,10 +34,22 @@
 
   <p><strong>Opción 1: haz una foto de la carta</strong></p>
   <label class="ejemplo" style="display:inline-block;padding:14px 20px;border-radius:12px;cursor:pointer;font-size:1.1rem">
-    📷 Hacer foto o elegir imagen
-    <input type="file" id="foto" accept="image/*" capture="environment" hidden>
+    📷 Hacer foto, elegir imagen o PDF
+    <input type="file" id="foto" accept="image/*,application/pdf" capture="environment" hidden>
   </label>
   <p id="fotoInfo"></p>
+  <button class="ejemplo" id="quitarFoto" style="display:none" onclick="quitarArchivo()">Quitar foto / PDF</button>
+  <p><label for="idioma"><strong>Idioma de la explicación</strong></label><br>
+  <select id="idioma" style="font-size:1.1rem;padding:12px;border-radius:12px;width:100%">
+    <option value="español">Español</option>
+    <option value="catalán">Català</option>
+    <option value="inglés">English</option>
+    <option value="árabe">العربية</option>
+    <option value="ucraniano">Українська</option>
+    <option value="francés">Français</option>
+    <option value="rumano">Română</option>
+    <option value="chino simplificado">中文</option>
+  </select></p>
   <img id="vistaPrevia" alt="Foto de tu carta" style="display:none;max-width:100%;border-radius:12px;margin:10px 0">
   <p><strong>Opción 2: o pega el texto</strong></p>
   <label for="carta"><strong>Texto de la carta</strong></label>
@@ -53,23 +65,48 @@ let imagenTipo = null;
 document.getElementById('foto').addEventListener('change', async (e) => {
   const archivo = e.target.files[0];
   if (!archivo) return;
-  document.getElementById('fotoInfo').textContent = 'Preparando la foto...';
+  document.getElementById('fotoInfo').textContent = 'Preparando el archivo...';
+  if (archivo.type === 'application/pdf') {
+    if (archivo.size > 3000000) {
+      document.getElementById('fotoInfo').textContent = 'Ese PDF pesa demasiado (máximo 3 MB). Prueba con una foto de la primera página.';
+      return;
+    }
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    let binario = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      binario += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    imagenBase64 = btoa(binario);
+    imagenTipo = 'application/pdf';
+    document.getElementById('vistaPrevia').style.display = 'none';
+    document.getElementById('quitarFoto').style.display = 'inline-block';
+    document.getElementById('fotoInfo').textContent = 'PDF listo: ' + archivo.name + '. Pulsa Explicármelo simple.';
+    return;
+  }
   // Reducimos la foto para que pese poco y se lea bien
   const bitmap = await createImageBitmap(archivo);
-  const max = 1600;
+  const max = 1400;
   const escala = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * escala);
   canvas.height = Math.round(bitmap.height * escala);
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
   imagenBase64 = dataUrl.split(',')[1];
   imagenTipo = 'image/jpeg';
   const img = document.getElementById('vistaPrevia');
   img.src = dataUrl;
   img.style.display = 'block';
+  document.getElementById('quitarFoto').style.display = 'inline-block';
   document.getElementById('fotoInfo').textContent = 'Foto lista. Tapa con el dedo tu nombre y DNI si salen, y pulsa Explicármelo simple.';
 });
+function quitarArchivo(){
+  imagenBase64 = null; imagenTipo = null;
+  document.getElementById('foto').value = '';
+  document.getElementById('vistaPrevia').style.display = 'none';
+  document.getElementById('quitarFoto').style.display = 'none';
+  document.getElementById('fotoInfo').textContent = '';
+}
 const ejemplos = [
 `MINISTERIO DE INCLUSIÓN, SEGURIDAD SOCIAL Y MIGRACIONES. En relación con su solicitud de prestación, se le requiere para que en el plazo de diez días hábiles contados desde el día siguiente a la notificación aporte certificado de empadronamiento colectivo y justificantes de ingresos de la unidad de convivencia. Transcurrido dicho plazo sin atender el requerimiento se le tendrá por desistido de su petición.`,
 `Estimado cliente: le informamos de que consta un importe pendiente de 86,42 euros correspondiente a la factura de suministro eléctrico. Si no se regulariza la deuda en el plazo de 15 días naturales desde la presente comunicación, podrá procederse a la suspensión del suministro. Para regularizarla puede abonar el importe o contactar para solicitar un plan de pagos.`,
@@ -85,14 +122,15 @@ async function explicar(){
   const estado = document.getElementById('estado');
   const resultado = document.getElementById('resultado');
   if(!imagenBase64 && carta.length < 30){ estado.textContent = 'Haz una foto, pega el texto de la carta o pulsa un ejemplo.'; return; }
-  estado.textContent = 'Leyendo tu carta...';
+  estado.textContent = 'Leyendo tu carta, espera unos segundos...';
+  document.getElementById('boton').textContent = 'Leyendo...';
   resultado.innerHTML = '';
   document.getElementById('boton').disabled = true;
   try{
     const r = await fetch('/api/explicar', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ carta, imagen: imagenBase64, imagenTipo })
+      body: JSON.stringify({ carta, imagen: imagenBase64, imagenTipo, idioma: document.getElementById('idioma').value })
     });
     const d = await r.json();
     if(!r.ok) throw new Error(d.error || 'Algo falló');
@@ -109,10 +147,12 @@ async function explicar(){
       <article class="tarjeta"><h2>Siguiente paso</h2>${lista(d.siguiente_paso)}</article>
       ${d.texto_respuesta ? `<article class="tarjeta"><h2>Texto listo para responder</h2><pre id="respuesta">${d.texto_respuesta}</pre><button class="ejemplo" onclick="navigator.clipboard.writeText(document.getElementById('respuesta').innerText)">Copiar texto</button></article>` : ''}
       <article class="tarjeta"><h2>Lo que no queda claro</h2>${lista(d.dudas)}</article>`;
+    resultado.scrollIntoView({ behavior: 'smooth' });
   }catch(e){
-    estado.textContent = 'No se pudo analizar. Revisa que la app está publicada en Vercel y que pusiste la clave GEMINI_API_KEY.';
+    estado.textContent = 'No se pudo analizar: ' + e.message + '. Espera un minuto y prueba otra vez.';
   }finally{
     document.getElementById('boton').disabled = false;
+    document.getElementById('boton').textContent = 'Explicármelo simple';
   }
 }
 </script>

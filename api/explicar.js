@@ -7,12 +7,21 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Método no válido" });
   }
 
-  const carta = req.body?.carta;
-  if (!carta || carta.trim().length < 30) {
-    return res.status(400).json({ error: "Pega el texto completo de la carta" });
+  const carta = req.body?.carta || "";
+  const imagen = req.body?.imagen;
+  const imagenTipo = req.body?.imagenTipo || "image/jpeg";
+  const idioma = req.body?.idioma || "español";
+  if (!imagen && carta.trim().length < 30) {
+    return res.status(400).json({ error: "Sube una foto o pega el texto de la carta" });
+  }
+  if (imagen && imagen.length > 4000000) {
+    return res.status(400).json({ error: "La foto pesa demasiado, prueba con otra" });
   }
 
   const prompt = `
+Si te envío una imagen o un PDF, primero lee todo el texto de la carta. Si está borroso o cortado y no se lee una parte importante, dilo en "dudas".
+Escribe TODOS los valores del JSON en ${"${idioma}"}, excepto "texto_respuesta", que debe ir siempre en español formal, porque es el texto para enviar a la administración española. La urgencia sigue siendo "alta", "media" o "baja" tal cual.
+
 Eres un ayudante que explica cartas oficiales en España a personas sin
 conocimientos administrativos. Responde SOLO con JSON válido, sin markdown,
 con esta estructura exacta:
@@ -32,19 +41,26 @@ Reglas:
 - Si algo no aparece, dilo en "dudas".
 - Lenguaje llano, frases cortas, como para una persona mayor.
 
-CARTA:
-"""${carta.slice(0, 8000)}"""
+${carta ? `CARTA EN TEXTO:\n"""${carta.slice(0, 8000)}"""` : "La carta va en la imagen adjunta."}
 `;
 
   try {
+    const partes = [{ text: prompt }];
+    if (imagen) {
+      partes.push({ inlineData: { mimeType: imagenTipo, data: imagen } });
+    }
     const respuesta = await ai.models.generateContent({
       model: "gemini-3.8-flash",
-      contents: prompt,
+      contents: partes,
       config: { responseMimeType: "application/json" }
     });
     return res.status(200).json(JSON.parse(respuesta.text));
   } catch (e) {
     console.error(e);
-    return res.status(500).json({ error: "No se pudo analizar la carta" });
+    const mensaje = String(e?.message || "");
+    if (mensaje.includes("RESOURCE_EXHAUSTED") || mensaje.includes("429")) {
+      return res.status(429).json({ error: "se ha alcanzado el límite gratuito de este minuto" });
+    }
+    return res.status(500).json({ error: "la IA no respondió bien esta vez" });
   }
 }
