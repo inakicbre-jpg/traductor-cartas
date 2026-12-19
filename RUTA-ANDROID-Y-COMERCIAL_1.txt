@@ -1,0 +1,43 @@
+CARTACLARA V4: VOZ + RECORDATORIO + MARCA + BASE ANDROID
+==========================================================
+
+NOVEDADES
+- Identidad visual: nombre CartaClara, cabecera comercial, colores,
+  sección "Cómo funciona / Para quién", icono propio.
+- Voz: botón "Escuchar la explicación" con la voz del navegador,
+  en el idioma elegido. Sin coste extra.
+- Recordatorio: si la IA puede calcular la fecha límite, aparece
+  "Guardar recordatorio del plazo". Descarga un archivo de calendario
+  (.ics) con aviso 2 días antes. Funciona en Android y iPhone.
+- Base Android: manifest.json + sw.js + iconos. Esto convierte tu web
+  en una PWA instalable, que es lo que luego se empaqueta para
+  Google Play sin reprogramar.
+
+ARCHIVOS A SUBIR A GITHUB (todos, en la raíz salvo api)
+index.html, manifest.json, sw.js, privacidad.html,
+icon-192.png, icon-512.png, package.json, api/explicar.js
+
+ACTUALIZAR
+GitHub -> Add file -> Upload files -> arrastra todo -> Commit changes.
+Espera Ready en Vercel y recarga con Ctrl+Shift+R.
+
+RUTA A GOOGLE PLAY (cuando la web esté probada)
+1. Cuenta de desarrollador en Google Play Console: pago único de 25 $.
+2. Antes de pagar, revisa: nombre CartaClara libre en la tienda,
+   política de privacidad publicada (privacidad.html, rellenando
+   los corchetes) y un email de contacto.
+3. Empaquetar la PWA como app Android con PWABuilder.com:
+   pegas tu dirección .vercel.app, genera el paquete Android (.aab)
+   y te da los archivos de verificación para subir a tu web.
+4. En Play Console: crear app, subir el .aab, ficha con capturas,
+   descripción, icono 512, cuestionario de contenido y de seguridad
+   de datos (declarar que se envía contenido a un proveedor de IA).
+5. Revisión de Google: días, no minutos. Cuentas personales nuevas
+   pueden tener requisitos extra de pruebas cerradas antes de
+   publicar en abierto: revísalo en Play Console al registrarte.
+
+ANTES DE COMERCIALIZAR DE VERDAD
+- Poner límite de uso por persona para que nadie queme tu clave.
+- Pasar la API a nivel de pago y revisar privacidad con usuarios reales.
+- Decidir modelo: gratis con límite, pago por carta, o para
+  ayuntamientos / ONG / gestorías que atienden a ese público.

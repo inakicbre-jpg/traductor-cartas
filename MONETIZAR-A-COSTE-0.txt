@@ -1,0 +1,53 @@
+MONETIZAR A COSTE 0: PLAN REALISTA
+===================================
+
+LA IDEA
+Nada de pagar Play Store (25 $) ni dominio todavía.
+Primero comprobar que alguien paga. Cobrar solo cuesta comisión
+cuando vendes, no antes.
+
+PASO 1: APOYO / DONACIONES (10 minutos, coste 0)
+- Crea cuenta en ko-fi.com con tu email.
+- Activa donaciones y, si quieres, un producto digital:
+  "Pack 20 cartas CartaClara" a 2,99 EUR.
+  En la entrega del producto pon el código que elijas.
+- Copia tu enlace de Ko-fi.
+
+PASO 2: O COBRO CON TARJETA (coste 0 hasta vender)
+- Stripe.com -> Payment Links -> crear enlace de 2,99 EUR.
+- En la página de confirmación escribe el código del pack.
+- Stripe se queda una comisión por venta, sin cuota mensual.
+- Para cobrar de forma continuada en España tendrás que mirar
+  alta/autónomo e impuestos: para las primeras pruebas vale,
+  antes de escalar consúltalo con una gestoría.
+
+PASO 3: CONECTARLO A LA APP (solo 3 líneas)
+Abre index.html con el Bloc de notas y busca MONETIZACIÓN:
+  ENLACE_PAGO  = tu enlace de Stripe o Ko-fi Shop
+  ENLACE_APOYO = tu enlace de Ko-fi
+  CODIGO_PACK  = el código que entregas al pagar (invéntate uno)
+Guarda, sube index.html a GitHub y espera Ready en Vercel.
+Mientras los enlaces no empiecen por http, los botones se ocultan.
+
+CÓMO FUNCIONA EL LÍMITE
+- 5 cartas gratis por dispositivo, guardado en el navegador.
+- Al pagar, la persona recibe el código, lo canjea y suma 20.
+- HONESTIDAD TÉCNICA: es un sistema de validación, no una caja
+  fuerte. Borrar datos del navegador reinicia el contador y el
+  código se puede compartir. Para empezar a coste 0 sobra; si
+  hay ventas, el siguiente paso es cuentas de usuario de verdad.
+
+DÓNDE CONSEGUIR LOS PRIMEROS PAGOS SIN GASTAR
+1. Enseñarla en persona: familia, vecinos, centro de mayores.
+2. Grupos locales de Facebook/WhatsApp de Roses y alrededores:
+   "He hecho una web gratuita que explica cartas oficiales".
+3. Gestorías, locutorios, ONG y asociaciones de inmigrantes:
+   ellos ven este problema cada día. Un piloto gratis para una
+   entidad vale más que 100 visitas sueltas.
+4. Cobro B2B posterior: pack mensual para entidades que atienden
+   a público. Ahí está el dinero serio, no en 2,99 EUR sueltos.
+
+COSTES QUE SIGUEN A 0 MIENTRAS VALIDAS
+Vercel gratis, Gemini gratis con límite, Ko-fi/Stripe sin cuota.
+Cuando el límite gratuito de Gemini se quede corto, esa será la
+señal de que hay uso real y toca decidir con datos.

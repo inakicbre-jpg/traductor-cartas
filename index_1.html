@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CartaClara — Entiende cualquier carta oficial</title>
+<meta name="description" content="Haz una foto a una carta oficial y te la explicamos en lenguaje simple, en tu idioma, con plazo y siguiente paso.">
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--verde:#14532d;--verde2:#1b7a43;--fondo:#f6f8f6;--texto:#17202a;--suave:#5b6b5b}
+*{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;background:var(--fondo);color:var(--texto);margin:0;line-height:1.55}
+header{background:linear-gradient(135deg,var(--verde),var(--verde2));color:#fff;padding:34px 20px 28px;text-align:center}
+.logo{font-size:2.4rem;font-weight:800;letter-spacing:-.5px}.logo span{color:#b7f0c9}
+.lema{font-size:1.15rem;opacity:.95;max-width:560px;margin:8px auto 0}
+main{max-width:780px;margin:auto;padding:20px}
+.tarjeta{background:#fff;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 2px 12px rgba(0,0,0,.07)}
+.aviso{background:#fff3cd;border:1px solid #e6c65c;padding:12px;border-radius:12px}
+textarea{width:100%;min-height:200px;font-size:1.05rem;padding:14px;border-radius:12px;border:2px solid #9aa5b1}
+button,.boton{font-size:1.08rem;padding:14px 20px;border:0;border-radius:12px;cursor:pointer;margin:6px 6px 6px 0;display:inline-block;text-decoration:none}
+.principal{background:var(--verde);color:#fff;width:100%;font-weight:700;font-size:1.2rem}
+.secundario{background:#fff;border:2px solid var(--verde);color:var(--verde)}
+select{font-size:1.1rem;padding:12px;border-radius:12px;width:100%}
+.urgencia-alta{border-left:10px solid #c0392b}.urgencia-media{border-left:10px solid #e67e22}.urgencia-baja{border-left:10px solid #229954}
+.grande{font-size:1.25rem;font-weight:700}pre{white-space:pre-wrap;background:#eef2f5;padding:14px;border-radius:12px;font-family:inherit}
+.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.paso{background:#eef7f0;border-radius:14px;padding:16px}.paso b{color:var(--verde)}
+footer{text-align:center;color:var(--suave);padding:26px 16px;font-size:.95rem}
+#estado{font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Carta<span>Clara</span></div>
+  <p class="lema">Haz una foto a esa carta que no entiendes. Te la explicamos en lenguaje simple, en tu idioma, con su plazo y el siguiente paso.</p>
+</header>
+<main>
+  <section class="tarjeta">
+    <p class="aviso"><strong>Privacidad:</strong> tapa tu nombre, DNI y dirección antes de hacer la foto. No guardamos tus cartas.</p>
+    <p><strong>Opción 1: foto o PDF de la carta</strong></p>
+    <label class="boton secundario">📷 Hacer foto, elegir imagen o PDF
+      <input type="file" id="foto" accept="image/*,application/pdf" capture="environment" hidden>
+    </label>
+    <p id="fotoInfo"></p>
+    <button class="secundario" id="quitarFoto" style="display:none" onclick="quitarArchivo()">Quitar foto / PDF</button>
+    <img id="vistaPrevia" alt="Foto de tu carta" style="display:none;max-width:100%;border-radius:12px;margin:10px 0">
+    <p><label for="idioma"><strong>Idioma de la explicación</strong></label></p>
+    <select id="idioma">
+      <option value="español" data-voz="es-ES">Español</option>
+      <option value="catalán" data-voz="ca-ES">Català</option>
+      <option value="inglés" data-voz="en-GB">English</option>
+      <option value="árabe" data-voz="ar-SA">العربية</option>
+      <option value="ucraniano" data-voz="uk-UA">Українська</option>
+      <option value="francés" data-voz="fr-FR">Français</option>
+      <option value="rumano" data-voz="ro-RO">Română</option>
+      <option value="chino simplificado" data-voz="zh-CN">中文</option>
+    </select>
+    <p><strong>Opción 2: o pega el texto</strong></p>
+    <textarea id="carta" placeholder="Pega aquí el texto de la carta..."></textarea>
+    <button class="principal" id="boton" onclick="explicar()">Explicármelo simple</button>
+    <p id="estado"></p>
+  </section>
+  <section id="resultado"></section>
+  <section class="tarjeta">
+    <h2>Cómo funciona</h2>
+    <div class="pasos">
+      <div class="paso"><b>1. Foto o PDF</b><br>Sin registrarte y sin copiar textos largos.</div>
+      <div class="paso"><b>2. Explicación clara</b><br>Qué es, si urge, qué plazo hay y qué papeles necesitas.</div>
+      <div class="paso"><b>3. Siguiente paso</b><br>Texto listo para responder y recordatorio del plazo.</div>
+    </div>
+    <h2>¿Para quién?</h2>
+    <p>Para personas mayores, para quien acaba de llegar a España, y para cualquiera que haya recibido una carta oficial y la haya dejado en un cajón por no entenderla.</p>
+  </section>
+</main>
+<footer>CartaClara · Ayuda para entender cartas, no asesoramiento oficial. Confirma siempre los plazos con el organismo que te escribió.<br><a href="/privacidad.html">Privacidad</a></footer>
+<script>
+let imagenBase64=null, imagenTipo=null, ultimoResultado=null;
+function quitarArchivo(){imagenBase64=null;imagenTipo=null;document.getElementById('foto').value='';document.getElementById('vistaPrevia').style.display='none';document.getElementById('quitarFoto').style.display='none';document.getElementById('fotoInfo').textContent='';}
+document.getElementById('foto').addEventListener('change',async e=>{
+  const archivo=e.target.files[0]; if(!archivo)return;
+  const info=document.getElementById('fotoInfo'); info.textContent='Preparando el archivo...';
+  if(archivo.type==='application/pdf'){
+    if(archivo.size>3000000){info.textContent='Ese PDF pesa demasiado (máximo 3 MB). Prueba con una foto de la primera página.';return;}
+    const bytes=new Uint8Array(await archivo.arrayBuffer()); let bin='';
+    for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    imagenBase64=btoa(bin); imagenTipo='application/pdf';
+    document.getElementById('vistaPrevia').style.display='none';
+    document.getElementById('quitarFoto').style.display='inline-block';
+    info.textContent='PDF listo: '+archivo.name+'. Pulsa Explicármelo simple.'; return;
+  }
+  const bitmap=await createImageBitmap(archivo);
+  const escala=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(bitmap.width*escala); canvas.height=Math.round(bitmap.height*escala);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const dataUrl=canvas.toDataURL('image/jpeg',0.78);
+  imagenBase64=dataUrl.split(',')[1]; imagenTipo='image/jpeg';
+  const img=document.getElementById('vistaPrevia'); img.src=dataUrl; img.style.display='block';
+  document.getElementById('quitarFoto').style.display='inline-block';
+  info.textContent='Foto lista. Pulsa Explicármelo simple.';
+});
+function lista(items){if(!items||!items.length)return '<p>No consta en la carta.</p>';return '<ul>'+items.map(x=>'<li>'+x+'</li>').join('')+'</ul>';}
+function escuchar(){
+  if(!ultimoResultado)return;
+  speechSynthesis.cancel();
+  const d=ultimoResultado;
+  const texto=[d.que_es, d.fecha_limite?('Fecha límite: '+d.fecha_limite):'', ...(d.siguiente_paso||[])].join('. ');
+  const voz=new SpeechSynthesisUtterance(texto);
+  voz.lang=document.getElementById('idioma').selectedOptions[0].dataset.voz;
+  voz.rate=0.95;
+  speechSynthesis.speak(voz);
+}
+function pararVoz(){speechSynthesis.cancel();}
+function descargarRecordatorio(){
+  const d=ultimoResultado; if(!d||!d.fecha_limite_iso)return;
+  const fecha=d.fecha_limite_iso.replaceAll('-','');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CartaClara//ES','BEGIN:VEVENT',
+    'UID:'+Date.now()+'@cartaclara','DTSTAMP:'+fecha+'T090000Z',
+    'DTSTART;VALUE=DATE:'+fecha,'SUMMARY:Vence el plazo de tu carta',
+    'DESCRIPTION:'+(d.que_es||'Revisa la carta y haz el siguiente paso.'),
+    'BEGIN:VALARM','TRIGGER:-P2D','ACTION:DISPLAY','DESCRIPTION:En 2 días vence el plazo de tu carta','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download='recordatorio-carta.ics'; a.click();
+}
+async function explicar(){
+  const carta=document.getElementById('carta').value.trim();
+  const estado=document.getElementById('estado'), resultado=document.getElementById('resultado'), boton=document.getElementById('boton');
+  if(!imagenBase64&&carta.length<30){estado.textContent='Haz una foto, sube un PDF o pega el texto de la carta.';return;}
+  estado.textContent='Leyendo tu carta, espera unos segundos...'; resultado.innerHTML='';
+  boton.disabled=true; boton.textContent='Leyendo...';
+  try{
+    const r=await fetch('/api/explicar',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({carta,imagen:imagenBase64,imagenTipo,idioma:document.getElementById('idioma').value})});
+    const d=await r.json(); if(!r.ok)throw new Error(d.error||'algo falló');
+    ultimoResultado=d; estado.textContent='';
+    resultado.innerHTML=`
+      <article class="tarjeta urgencia-${d.urgencia||'media'}">
+        <h2>Qué es esta carta</h2><p class="grande">${d.que_es||''}</p>
+        <p><strong>¿Tienes que hacer algo?</strong> ${d.hay_que_hacer_algo?'Sí':'No parece'}</p>
+        <p><strong>Urgencia:</strong> ${d.urgencia||'no clara'}</p>
+        <p><strong>Fecha límite:</strong> ${d.fecha_limite||'No aparece en la carta'}</p>
+        <button class="secundario" onclick="escuchar()">🔊 Escuchar la explicación</button>
+        <button class="secundario" onclick="pararVoz()">⏹ Parar</button>
+        ${d.fecha_limite_iso?`<button class="secundario" onclick="descargarRecordatorio()">📅 Guardar recordatorio del plazo</button>`:''}
+      </article>
+      <article class="tarjeta"><h2>Documentos que necesitas</h2>${lista(d.documentos)}</article>
+      <article class="tarjeta"><h2>Siguiente paso</h2>${lista(d.siguiente_paso)}</article>
+      ${d.texto_respuesta?`<article class="tarjeta"><h2>Texto listo para responder</h2><pre id="respuesta">${d.texto_respuesta}</pre><button class="secundario" onclick="navigator.clipboard.writeText(document.getElementById('respuesta').innerText)">Copiar texto</button></article>`:''}
+      <article class="tarjeta"><h2>Lo que no queda claro</h2>${lista(d.dudas)}</article>`;
+    resultado.scrollIntoView({behavior:'smooth'});
+  }catch(e){estado.textContent='No se pudo analizar: '+e.message+'. Espera un minuto y prueba otra vez.';}
+  finally{boton.disabled=false;boton.textContent='Explicármelo simple';}
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+</script>
+</body>
+</html>

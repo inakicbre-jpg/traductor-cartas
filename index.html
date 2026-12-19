@@ -73,9 +73,47 @@ footer{text-align:center;color:var(--suave);padding:26px 16px;font-size:.95rem}
     <p>Para personas mayores, para quien acaba de llegar a España, y para cualquiera que haya recibido una carta oficial y la haya dejado en un cajón por no entenderla.</p>
   </section>
 </main>
+<section class="tarjeta" style="text-align:center">
+    <h2>¿Te ha ayudado CartaClara?</h2>
+    <p>Las primeras <strong>5 cartas son gratis</strong>. Si te ahorra un disgusto, puedes apoyar el proyecto o comprar un pack de 20 cartas por $2.99.</p>
+    <p id="contador"></p>
+    <a class="boton principal" id="botonPago" href="#" target="_blank" rel="noopener" style="width:auto">Comprar pack de 20 cartas · $2.99</a><br>
+    <a class="boton secundario" id="botonApoyo" href="#" target="_blank" rel="noopener">☕ Apoyar con un café</a>
+    <p>¿Ya pagaste? Escribe tu código:</p>
+    <p><input id="codigo" placeholder="Tu código" style="font-size:1.05rem;padding:12px;border-radius:12px;border:2px solid #9aa5b1">
+    <button class="secundario" onclick="canjearCodigo()">Canjear</button></p>
+    <p id="codigoInfo"></p>
+  </section>
 <footer>CartaClara · Ayuda para entender cartas, no asesoramiento oficial. Confirma siempre los plazos con el organismo que te escribió.<br><a href="/privacidad.html">Privacidad</a></footer>
 <script>
 let imagenBase64=null, imagenTipo=null, ultimoResultado=null;
+// ====== MONETIZACIÓN: cambia solo estas 3 líneas ======
+const ENLACE_PAGO = 'https://ko-fi.com/s/049e917fd6';   // Stripe Payment Link o Ko-fi Shop
+const ENLACE_APOYO = 'https://ko-fi.com/inakim'; // Ko-fi o Buy Me a Coffee
+const CODIGO_PACK = 'CLARA-ROSA-4826';            // código que entregas al pagar
+const CARTAS_GRATIS = 5;
+// =====================================================
+function usos(){return parseInt(localStorage.getItem('cc_usos')||'0');}
+function creditos(){return parseInt(localStorage.getItem('cc_creditos')||'0');}
+function pintarContador(){
+  const gratis=Math.max(0,CARTAS_GRATIS-usos());
+  document.getElementById('contador').textContent = creditos()>0
+    ? 'Te quedan '+creditos()+' cartas de tu pack.'
+    : 'Te quedan '+gratis+' cartas gratis en este dispositivo.';
+  const bp=document.getElementById('botonPago'), ba=document.getElementById('botonApoyo');
+  if(ENLACE_PAGO.startsWith('http')) bp.href=ENLACE_PAGO; else bp.style.display='none';
+  if(ENLACE_APOYO.startsWith('http')) ba.href=ENLACE_APOYO; else ba.style.display='none';
+}
+function canjearCodigo(){
+  const c=document.getElementById('codigo').value.trim().toUpperCase();
+  const info=document.getElementById('codigoInfo');
+  if(c===CODIGO_PACK.toUpperCase()){
+    localStorage.setItem('cc_creditos', creditos()+20);
+    info.textContent='¡Código aceptado! Tienes 20 cartas más. Gracias.';
+  } else info.textContent='Ese código no es correcto. Revisa el email de compra.';
+  pintarContador();
+}
+pintarContador();
 function quitarArchivo(){imagenBase64=null;imagenTipo=null;document.getElementById('foto').value='';document.getElementById('vistaPrevia').style.display='none';document.getElementById('quitarFoto').style.display='none';document.getElementById('fotoInfo').textContent='';}
 document.getElementById('foto').addEventListener('change',async e=>{
   const archivo=e.target.files[0]; if(!archivo)return;
@@ -129,6 +167,11 @@ async function explicar(){
   const carta=document.getElementById('carta').value.trim();
   const estado=document.getElementById('estado'), resultado=document.getElementById('resultado'), boton=document.getElementById('boton');
   if(!imagenBase64&&carta.length<30){estado.textContent='Haz una foto, sube un PDF o pega el texto de la carta.';return;}
+  if(creditos()<=0 && usos()>=CARTAS_GRATIS){
+    estado.textContent='Has usado tus cartas gratis en este dispositivo. Abajo puedes comprar un pack o apoyar el proyecto.';
+    document.getElementById('contador').scrollIntoView({behavior:'smooth'});
+    return;
+  }
   estado.textContent='Leyendo tu carta, espera unos segundos...'; resultado.innerHTML='';
   boton.disabled=true; boton.textContent='Leyendo...';
   try{
@@ -136,6 +179,9 @@ async function explicar(){
       body:JSON.stringify({carta,imagen:imagenBase64,imagenTipo,idioma:document.getElementById('idioma').value})});
     const d=await r.json(); if(!r.ok)throw new Error(d.error||'algo falló');
     ultimoResultado=d; estado.textContent='';
+    if(creditos()>0) localStorage.setItem('cc_creditos', creditos()-1);
+    else localStorage.setItem('cc_usos', usos()+1);
+    pintarContador();
     resultado.innerHTML=`
       <article class="tarjeta urgencia-${d.urgencia||'media'}">
         <h2>Qué es esta carta</h2><p class="grande">${d.que_es||''}</p>
