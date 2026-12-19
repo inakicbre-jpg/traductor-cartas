@@ -57,11 +57,6 @@ footer{text-align:center;color:var(--suave);padding:26px 16px;font-size:.95rem}
       <option value="chino simplificado" data-voz="zh-CN">中文</option>
     </select>
     <p><strong>Opción 2: o pega el texto</strong></p>
-    <div>
-      <button class="secundario" onclick="cargarEjemplo(0)">Ejemplo: ayuda</button>
-      <button class="secundario" onclick="cargarEjemplo(1)">Ejemplo: luz</button>
-      <button class="secundario" onclick="cargarEjemplo(2)">Ejemplo: ayuntamiento</button>
-    </div>
     <textarea id="carta" placeholder="Pega aquí el texto de la carta..."></textarea>
     <button class="principal" id="boton" onclick="explicar()">Explicármelo simple</button>
     <p id="estado"></p>
@@ -81,11 +76,6 @@ footer{text-align:center;color:var(--suave);padding:26px 16px;font-size:.95rem}
 <footer>CartaClara · Ayuda para entender cartas, no asesoramiento oficial. Confirma siempre los plazos con el organismo que te escribió.<br><a href="/privacidad.html">Privacidad</a></footer>
 <script>
 let imagenBase64=null, imagenTipo=null, ultimoResultado=null;
-const ejemplos=[
-`MINISTERIO DE INCLUSIÓN, SEGURIDAD SOCIAL Y MIGRACIONES. En relación con su solicitud de prestación, se le requiere para que en el plazo de diez días hábiles contados desde el día siguiente a la notificación aporte certificado de empadronamiento colectivo y justificantes de ingresos de la unidad de convivencia. Transcurrido dicho plazo sin atender el requerimiento se le tendrá por desistido de su petición.`,
-`Estimado cliente: le informamos de que consta un importe pendiente de 86,42 euros correspondiente a la factura de suministro eléctrico. Si no se regulariza la deuda en el plazo de 15 días naturales desde la presente comunicación, podrá procederse a la suspensión del suministro. Para regularizarla puede abonar el importe o contactar para solicitar un plan de pagos.`,
-`AYUNTAMIENTO. Se le notifica la liquidación de la tasa de recogida de residuos por importe de 54,30 euros. El periodo voluntario de pago finaliza el 20 de noviembre. Transcurrido dicho plazo se iniciará el periodo ejecutivo con recargos. Contra esta liquidación podrá interponer recurso de reposición en el plazo de un mes.`];
-function cargarEjemplo(n){document.getElementById('carta').value=ejemplos[n];}
 function quitarArchivo(){imagenBase64=null;imagenTipo=null;document.getElementById('foto').value='';document.getElementById('vistaPrevia').style.display='none';document.getElementById('quitarFoto').style.display='none';document.getElementById('fotoInfo').textContent='';}
 document.getElementById('foto').addEventListener('change',async e=>{
   const archivo=e.target.files[0]; if(!archivo)return;
@@ -138,7 +128,7 @@ function descargarRecordatorio(){
 async function explicar(){
   const carta=document.getElementById('carta').value.trim();
   const estado=document.getElementById('estado'), resultado=document.getElementById('resultado'), boton=document.getElementById('boton');
-  if(!imagenBase64&&carta.length<30){estado.textContent='Haz una foto, sube un PDF, pega el texto o pulsa un ejemplo.';return;}
+  if(!imagenBase64&&carta.length<30){estado.textContent='Haz una foto, sube un PDF o pega el texto de la carta.';return;}
   estado.textContent='Leyendo tu carta, espera unos segundos...'; resultado.innerHTML='';
   boton.disabled=true; boton.textContent='Leyendo...';
   try{
