@@ -30,6 +30,7 @@ con esta estructura exacta:
   "hay_que_hacer_algo": true,
   "urgencia": "alta",
   "fecha_limite": "fecha o plazo tal como aparece, o null si no aparece",
+  "fecha_limite_iso": "fecha límite en formato AAAA-MM-DD solo si se puede calcular con seguridad a partir de la carta y de la fecha de hoy que te doy abajo, o null",
   "documentos": ["documento 1"],
   "siguiente_paso": ["paso 1", "paso 2"],
   "texto_respuesta": "texto breve y educado listo para enviar, o null",
@@ -41,7 +42,8 @@ Reglas:
 - Si algo no aparece, dilo en "dudas".
 - Lenguaje llano, frases cortas, como para una persona mayor.
 
-${carta ? `CARTA EN TEXTO:\n"""${carta.slice(0, 8000)}"""` : "La carta va en la imagen adjunta."}
+${carta ? `Fecha de hoy: ${new Date().toISOString().slice(0,10)}. Úsala solo para calcular fecha_limite_iso si la carta da un plazo en días.
+CARTA EN TEXTO:\n"""${carta.slice(0, 8000)}"""` : "La carta va en la imagen adjunta."}
 `;
 
   try {
