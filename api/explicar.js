@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
   const prompt = `
 Si te envío una imagen o un PDF, primero lee todo el texto de la carta. Si está borroso o cortado y no se lee una parte importante, dilo en "dudas".
-Escribe TODOS los valores del JSON en ${"${idioma}"}, excepto "texto_respuesta", que debe ir siempre en español formal, porque es el texto para enviar a la administración española. La urgencia sigue siendo "alta", "media" o "baja" tal cual.
+Escribe TODOS los valores del JSON en ${idioma}, excepto "texto_respuesta", que debe ir siempre en español formal, porque es el texto para enviar a la administración española. La urgencia sigue siendo "alta", "media" o "baja" tal cual.
 
 Eres un ayudante que explica cartas oficiales en España a personas sin
 conocimientos administrativos. Responde SOLO con JSON válido, sin markdown,
@@ -46,23 +46,31 @@ ${carta ? `Fecha de hoy: ${new Date().toISOString().slice(0,10)}. Úsala solo pa
 CARTA EN TEXTO:\n"""${carta.slice(0, 8000)}"""` : "La carta va en la imagen adjunta."}
 `;
 
-  try {
-    const partes = [{ text: prompt }];
-    if (imagen) {
-      partes.push({ inlineData: { mimeType: imagenTipo, data: imagen } });
-    }
-    const respuesta = await ai.models.generateContent({
-      model: "gemini-3.8-flash",
-      contents: partes,
-      config: { responseMimeType: "application/json" }
-    });
-    return res.status(200).json(JSON.parse(respuesta.text));
-  } catch (e) {
-    console.error(e);
-    const mensaje = String(e?.message || "");
-    if (mensaje.includes("RESOURCE_EXHAUSTED") || mensaje.includes("429")) {
-      return res.status(429).json({ error: "se ha alcanzado el límite gratuito de este minuto" });
-    }
-    return res.status(500).json({ error: "la IA no respondió bien esta vez" });
+  const partes = [{ text: prompt }];
+  if (imagen) {
+    partes.push({ inlineData: { mimeType: imagenTipo, data: imagen } });
   }
+  const modelos = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  let ultimoError = null;
+  for (const modelo of modelos) {
+    try {
+      const respuesta = await ai.models.generateContent({
+        model: modelo,
+        contents: partes,
+        config: { responseMimeType: "application/json" }
+      });
+      return res.status(200).json(JSON.parse(respuesta.text));
+    } catch (e) {
+      console.error(modelo, e);
+      ultimoError = e;
+    }
+  }
+  const mensaje = String(ultimoError?.message || ultimoError || "");
+  if (mensaje.includes("RESOURCE_EXHAUSTED") || mensaje.includes("429") || mensaje.toLowerCase().includes("quota")) {
+    return res.status(429).json({ error: "se ha alcanzado el límite gratuito de la IA. Prueba dentro de un rato" });
+  }
+  if (mensaje.includes("API_KEY") || mensaje.includes("API key") || mensaje.includes("403")) {
+    return res.status(500).json({ error: "la clave de la IA no es válida o no tiene permiso. Revisa GEMINI_API_KEY en Vercel" });
+  }
+  return res.status(500).json({ error: "Google respondió: " + mensaje.slice(0, 220) });
 }
